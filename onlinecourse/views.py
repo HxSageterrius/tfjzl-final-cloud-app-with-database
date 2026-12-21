@@ -117,19 +117,28 @@ def submit(request, course_id):
 def show_exam_result(request, course_id, submission_id):
     course = get_object_or_404(Course, pk=course_id)
     submission = get_object_or_404(Submission, pk=submission_id)
-    grade = submission.is_get_score()
-    total_score = course.question_set.count()
-    selected_ids = set(submission.choices.values_list('id', flat=True))
+    questions = course.question_set.all()
+    selected_ids = list(submission.choices.values_list('id', flat=True))
+    # Compute the learner's score as an aggregate over the course questions
+    total_score = sum(question.grade for question in questions)
+    score = 0
     results = []
-    for question in course.question_set.all():
+    for question in questions:
+        question_selected_ids = [cid for cid in selected_ids
+                                 if question.choice_set.filter(id=cid).exists()]
         correct = question.choice_set.filter(is_correct=True).first()
-        selected = question.choice_set.filter(id__in=selected_ids).first()
+        selected = question.choice_set.filter(id__in=question_selected_ids).first()
+        is_correct = question.is_get_score(question_selected_ids)
+        if is_correct:
+            score += question.grade
         results.append({
             'question': question,
             'selected': selected,
             'correct': correct,
-            'is_correct': bool(selected and selected.is_correct),
+            'is_correct': is_correct,
         })
-    context = {"course": course, "grade": grade, "total_score": total_score,
+    grade = int(score / total_score * 100) if total_score else 0
+    context = {"course": course, "grade": grade, "score": score,
+               "total_score": total_score, "selected_ids": selected_ids,
                "submission": submission, "results": results}
     return render(request, "onlinecourse/exam_result_bootstrap.html", context)

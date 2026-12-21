@@ -101,6 +101,13 @@ class Enrollment(models.Model):
 class Question(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
     question_text = models.CharField(max_length=500)
+    grade = models.IntegerField(default=1)
+
+    def is_get_score(self, selected_ids):
+        correct_ids = set(self.choice_set.filter(is_correct=True).values_list('id', flat=True))
+        selected_ids = set(map(int, selected_ids)) if selected_ids else set()
+        return correct_ids == selected_ids
+
     def __str__(self):
         return self.question_text
 
@@ -115,9 +122,16 @@ class Submission(models.Model):
     enrollment = models.ForeignKey(Enrollment, on_delete=models.CASCADE)
     choices = models.ManyToManyField(Choice)
 
-def _submission_is_get_score(self):
-    total = self.enrollment.course.question_set.count()
-    correct = self.choices.filter(is_correct=True).count()
-    return int(correct / total * 100) if total else 0
+    def __str__(self):
+        return "{}'s submission for {}".format(
+            self.enrollment.user.username, self.enrollment.course.name)
 
-Submission.is_get_score = _submission_is_get_score
+    def is_get_score(self):
+        questions = self.enrollment.course.question_set.all()
+        total = sum(question.grade for question in questions)
+        earned = 0
+        for question in questions:
+            selected_ids = self.choices.filter(question=question).values_list('id', flat=True)
+            if question.is_get_score(selected_ids):
+                earned += question.grade
+        return int(earned / total * 100) if total else 0
