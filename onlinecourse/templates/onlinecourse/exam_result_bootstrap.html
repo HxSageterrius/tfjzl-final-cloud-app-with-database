@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     {% load static %}
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
 </head>
 <body>
 
@@ -38,17 +38,35 @@
 <div class="container-fluid">
     {% if grade > 80 %}
     <div class="alert alert-success">
-       <!--HINT Display passed info -->
+       <b>Congratulations, {{ user.username }}!</b> You passed the exam for
+       <b>{{ course.name }}</b> with a score of <b>{{ grade }}%</b>
+       ({{ total_score }} questions).
     </div>
         {% else %}
         <div class="alert alert-danger">
-            <!--HINT Display failed info -->
+            <b>Sorry, {{ user.username }}.</b> You scored <b>{{ grade }}%</b> on the
+            exam for <b>{{ course.name }}</b>. A score above 80% is required to pass.
+            Please review the course material and try again.
         </div>
         <a class="btn btn-link text-danger" href="{% url 'onlinecourse:course_details' course.id %}">Re-test</a>
         {% endif %}
         <div class="card-columns-vertical mt-1">
         <h5 class="">Exam results</h5>
-            <!--HINT Display exam results-->
+            {% for result in results %}
+            <div class="card mt-2">
+                <div class="card-header">{{ result.question.question_text }}</div>
+                <div class="card-body">
+                    <p>Your answer:
+                        {% if result.selected %}{{ result.selected.choice_text }}{% else %}<i>No answer selected</i>{% endif %}
+                    </p>
+                    {% if result.is_correct %}
+                    <p class="text-success"><b>Correct</b></p>
+                    {% else %}
+                    <p class="text-danger"><b>Incorrect</b> — correct answer: {{ result.correct.choice_text }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
         </div>
     </div>
 </body>

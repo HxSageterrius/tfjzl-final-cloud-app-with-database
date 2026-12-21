@@ -119,4 +119,17 @@ def show_exam_result(request, course_id, submission_id):
     submission = get_object_or_404(Submission, pk=submission_id)
     grade = submission.is_get_score()
     total_score = course.question_set.count()
-    return render(request, "onlinecourse/exam_result_bootstrap.html", {"course": course, "grade": grade, "total_score": total_score})
+    selected_ids = set(submission.choices.values_list('id', flat=True))
+    results = []
+    for question in course.question_set.all():
+        correct = question.choice_set.filter(is_correct=True).first()
+        selected = question.choice_set.filter(id__in=selected_ids).first()
+        results.append({
+            'question': question,
+            'selected': selected,
+            'correct': correct,
+            'is_correct': bool(selected and selected.is_correct),
+        })
+    context = {"course": course, "grade": grade, "total_score": total_score,
+               "submission": submission, "results": results}
+    return render(request, "onlinecourse/exam_result_bootstrap.html", context)
